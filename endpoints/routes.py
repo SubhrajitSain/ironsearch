@@ -1,5 +1,6 @@
-from flask import Blueprint, jsonify, render_template_string
-
+from flask import Blueprint, jsonify, render_template_string, request, redirect
+from ddgs import DDGS
+import random
 
 api_bp = Blueprint("api", __name__)
 
