@@ -4,30 +4,38 @@ from flask import Blueprint, jsonify
 api_bp = Blueprint("api", __name__)
 
 
-@api_bp.get("/api/data")
-def get_sample_data():
-    return jsonify(
-        {
-            "data": [
-                {"id": 1, "name": "Sample Item 1", "value": 100},
-                {"id": 2, "name": "Sample Item 2", "value": 200},
-                {"id": 3, "name": "Sample Item 3", "value": 300},
-            ],
-            "total": 3,
-            "timestamp": "2024-01-01T00:00:00Z",
-        }
-    )
+@app.route("/")
+def home():
+    return render_template_string(HOME_TEMPLATE, random_search=random.choice(RANDOM_SEARCHES))
 
+@app.route("/search", methods=["GET", "POST"])
+def search():
+    if request.method.upper() == "GET":
+        query = request.args.get("q", None)
+        more = request.args.get("m", None)
+        insta = request.args.get("i", None)
+    else:
+        query = request.form.get("query", None)
+        more = request.form.get("more", None)
+        insta = request.form.get("insta", None)
 
-@api_bp.get("/api/items/<int:item_id>")
-def get_item(item_id: int):
-    return jsonify(
-        {
-            "item": {
-                "id": item_id,
-                "name": f"Sample Item {item_id}",
-                "value": item_id * 100,
-            },
-            "timestamp": "2024-01-01T00:00:00Z",
-        }
-    )
+    results = dict()
+    num_results = 0
+    
+    if query:
+        try:
+            with DDGS() as ddgs:
+                results = list(ddgs.text(query, max_results=100 if more else 15))
+                num_results = len(results)
+        except Exception as e:
+            return render_template_string(ERROR_TEMPLATE, title="Search Error", message=str(e))
+    else:
+        return render_template_string(ERROR_TEMPLATE, title="No Query", message="Please enter a search query before searching.")        
+
+    if insta:
+        if len(results) >= 1:
+            return redirect(results[0]['href'])
+        else:
+            return render_template_string(SEARCH_TEMPLATE, query=query, num_results=0, results=None)
+    else:
+        return render_template_string(SEARCH_TEMPLATE, query=query, num_results=num_results, results=results)
