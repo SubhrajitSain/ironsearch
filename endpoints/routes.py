@@ -4,11 +4,11 @@ from flask import Blueprint, jsonify
 api_bp = Blueprint("api", __name__)
 
 
-@app.route("/")
+@api_bp.route("/")
 def home():
     return render_template_string(HOME_TEMPLATE, random_search=random.choice(RANDOM_SEARCHES))
 
-@app.route("/search", methods=["GET", "POST"])
+@api_bp.route("/search", methods=["GET", "POST"])
 def search():
     if request.method.upper() == "GET":
         query = request.args.get("q", None)
